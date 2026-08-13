@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Jack -- 3D Creator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <style>
+        /* GLOBAL STYLES */
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html,
+        body {
+            background-color: #0C0C0C;
+            font-family: 'Kanit', sans-serif;
+            overflow-x: clip;
+        }
+
+        #root {
+            background-color: #0C0C0C;
+        }
+
+        .main-wrapper {
+            /* Changed from background #0C0C0C to transparent to let video show */
+            background: transparent;
+            position: relative;
+            z-index: 1;
+            overflow-x: clip;
+        }
+
+        .hero-heading {
+            background: linear-gradient(180deg, #646973 0%, #BBCCD7 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            color: transparent;
+        }
+
+        /* Background video */
+        #bg-video {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: 70% center;
+            pointer-events: none; /* So it doesn't block interactions */
+        }
+
+        /* Fade-in animations (on load and on scroll) */
+        .fade-in {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.7s cubic-bezier(0.25, 0.1, 0.25, 1),
+                        transform 0.7s cubic-bezier(0.25, 0.1, 0.25, 1);
+            will-change: opacity, transform;
+        }
+
+        .fade-in.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Hero animations with delays */
+        .hero-fade {
+            opacity: 0;
+            animation: heroFadeIn 0.7s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+        }
+
+        .hero-fade-1 { animation-delay: 0s; }
+        .hero-fade-2 { animation-delay: 0.15s; }
+        .hero-fade-3 { animation-delay: 0.35s; }
+        .hero-fade-4 { animation-delay: 0.5s; }
+
+        @keyframes heroFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(var(--start-y, 30px));
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Navbar */
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem 1.5rem 0;
+            color: #D7E2EA;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-size: 0.875rem;
+            width: 100%;
+            position: relative;
+            z-index: 2;
+        }
+
+        @media (min-width: 640px) {
+            .navbar {
+                padding: 1.5rem 2.5rem 0;
+                font-size: 1.125rem;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .navbar {
+                padding: 2rem 2.5rem 0;
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .navbar {
+                font-size: 1.4rem;
+            }
+        }
+
+        .navbar a {
+            color: #D7E2EA;
+            text-decoration: none;
+            transition: opacity 0.2s ease;
+        }
+
+        .navbar a:hover {
+            opacity: 0.7;
+        }
+
+        /* Hero section */
+        .hero-section {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: clip;
+            position: relative;
+            /* No background, video shows through */
+            background: transparent;
+        }
+
+        .hero-heading-wrapper {
+            overflow: hidden;
+            width: 100%;
+            margin-top: 1.5rem;
+        }
+
+        @media (min-width: 640px) {
+            .hero-heading-wrapper {
+                margin-top: 1rem;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .hero-heading-wrapper {
+                margin-top: -1.25rem;
+            }
+        }
+
+        .hero-heading {
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: -0.02em;
+            line-height: 1;
+            white-space: nowrap;
+            width: 100%;
+            font-size: 14vw;
+        }
+
+        @media (min-width: 640px) {
+            .hero-heading {
+                font-size: 15vw;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .hero-heading {
+                font-size: 16vw;
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .hero-heading {
+                font-size: 17.5vw;
+            }
+        }
+
+        .hero-bottom-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            padding-bottom: 1.75rem;
+            width: 100%;
+            margin-top: auto;
+            padding-left: 1.5rem;
+            padding-right: 1.5rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        @media (min-width: 640px) {
+            .hero-bottom-bar {
+                padding-bottom: 2rem;
+                padding-left: 2.5rem;
+                padding-right: 2.5rem;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .hero-bottom-bar {
+                padding-bottom: 2.5rem;
+                padding-left: 2.5rem;
+                padding-right: 2.5rem;
+            }
+        }
+
+        .hero-left-text {
+            color: #D7E2EA;
+            font-weight: 300;
+            text-transform: uppercase;
+            letter-spacing: 0.025em;
+            line-height: 1.4;
+            max-width: 160px;
+            font-size: clamp(0.75rem, 1.4vw, 1.5rem);
+        }
+
+        @media (min-width: 640px) {
+            .hero-left-text {
+                max-width: 220px;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .hero-left-text {
+                max-width: 260px;
+            }
+        }
+
+        /* Contact button */
+        .contact-btn {
+            display: inline-block;
+            background: linear-gradient(123deg, #18011F 7%, #B600A8 37%, #7621B0 72%, #BE4C00 100%);
+            box-shadow: 0px 4px 4px rgba(181, 1, 167, 0.25),
+                        4px 4px 12px #7721B1 inset;
+            outline: 2px solid white;
+            outline-offset: -3px;
+            color: white;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            text-decoration: none;
+            border-radius: 9999px;
+            padding: 0.75rem 2rem;
+            font-size: 0.75rem;
+            transition: transform 0.2s ease;
+            white-space: nowrap;
+        }
+
+        @media (min-width: 640px) {
+            .contact-btn {
+                padding: 0.875rem 2.5rem;
+                font-size: 0.875rem;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .contact-btn {
+                padding: 1rem 3rem;
+                font-size: 1rem;
+            }
+        }
+
+        .contact-btn:hover {
+            transform: scale(1.03);
+        }
+
+        /* Marquee section */
+        .marquee-section {
+            background: transparent;
+            padding-top: 6rem;
+            padding-bottom: 2.5rem;
+            overflow: hidden;
+            position: relative;
+            z-index: 2;
+        }
+
+        @media (min-width: 640px) {
+            .marquee-section {
+                padding-top: 8rem;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .marquee-section {
+                padding-top: 10rem;
+            }
+        }
+
+        .marquee-row {
+            display: flex;
+            gap: 0.75rem;
+            will-change: transform;
+            width: max-content;
+        }
+
+        .marquee-row + .marquee-row {
+            margin-top: 0.75rem;
+        }
+
+        .marquee-tile {
+            width: 420px;
+            height: 270px;
+            border-radius: 1rem;
+            object-fit: cover;
+            flex-shrink: 0;
+        }
+
+        /* About section */
+        .about-section {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 5rem 1.25rem;
+            position: relative;
+            background: transparent;
+            z-index: 2;
+        }
+
+        @media (min-width: 640px) {
+            .about-section {
+                padding: 5rem 2rem;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .about-section {
+                padding: 5rem 2.5rem;
+            }
+        }
+
+        .about-decor {
+            position: absolute;
+            width: 120px;
+            height: auto;
+            z-index: 0;
+        }
+
+        @media (min-width: 640px) {
+            .about-decor {
+                width: 160px;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .about-decor {
+                width: 210px;
+            }
+        }
+
+        .about-decor-1 {
+            top: 4%;
+            left: 1%;
+        }
+        .about-decor-2 {
+            bottom: 8%;
+            left: 3%;
+            width: 100px;
+        }
+        .about-decor-3 {
+            top: 4%;
+            right: 1%;
+        }
+        .about-decor-4 {
+            bottom: 8%;
+            right: 3%;
+            width: 130px;
+        }
+
+        @media (min-width: 640px) {
+            .about-decor-1 { left: 2%; }
+            .about-decor-2 { left: 6%; width: 140px; }
+            .about-decor-3 { right: 2%; }
+            .about-decor-4 { right: 6%; width: 170px; }
+        }
+
+        @media (min-width: 768px) {
+            .about-decor-1 { left: 4%; }
+            .about-decor-2 { left: 10%; width: 180px; }
+            .about-decor-3 { right: 4%; }
+            .about-decor-4 { right: 10%; width: 220px; }
+        }
+
+        .about-heading {
+            font-weight: 900;
+            text-transform: uppercase;
+            line-height: 1;
+            letter-spacing: -0.02em;
+            text-align: center;
+            font-size: clamp(3rem, 12vw, 160px);
+            margin-bottom: 2.5rem;
+            z-index: 1;
+        }
+
+        @media (min-width: 640px) {
+            .about-heading {
+                margin-bottom: 3.5rem;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .about-heading {
+                margin-bottom: 4rem;
+            }
+        }
+
+        .about-text {
+            color: #D7E2EA;
+            font-weight: 500;
+            text-align: center;
+            line-height: 1.6;
+            max-width: 560px;
+            font-size: clamp(1rem, 2vw, 1.35rem);
+            margin-bottom: 2.5rem;
+            z-index: 1;
+        }
+
+        @media (min-width: 640px) {
+            .about-text {
+                margin-bottom: 3.5rem;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .about-text {
+                margin-bottom: 4rem;
+            }
+        }
+
+        .char {
+            opacity: 0.2;
+            transition: opacity 0.1s linear;
+            position: relative;
+            display: inline;
+        }
+
+        .char.visible {
+            opacity: 1;
+        }
+
+        .about-contact {
+            z-index: 1;
+        }
+
+        /* Services section */
+        .services-section {
+            background: #FFFFFF;
+            border-radius: 40px 40px 0 0;
+            padding: 5rem 1.25rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        @media (min-width: 640px) {
+            .services-section {
+                border-radius: 50px 50px 0 0;
+                padding: 6rem 2rem;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .services-section {
+                border-radius: 60px 60px 0 0;
+                padding: 8rem 2.5rem;
+            }
+        }
+
+        .services-heading {
+            color: #0C0C0C;
+            font-weight: 900;
+            text-transform: uppercase;
+            text-align: center;
+            font-size: clamp(3rem, 12vw, 160px);
+            margin-bottom: 4rem;
+            letter-spacing: -0.02em;
+            line-height: 1;
+        }
+
+        @media (min-width: 640px) {
+            .services-heading {
+                margin-bottom: 5rem;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .services-heading {
+                margin-bottom: 7rem;
+            }
+        }
+
+        .services-list {
+            max-width: 1024px;
+            margin: 0 auto;
+        }
+
+        .service-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 1.5rem;
+            padding: 2rem 0;
+            border-bottom: 1px solid rgba(12, 12, 12, 0.15);
+        }
+
+        @media (min-width: 640px) {
+            .service-item {
+                padding: 2.5rem 0;
+                gap: 2rem;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .service-item {
+                padding: 3rem 0;
+                gap: 2.5rem;
+            }
+        }
+
+        .service-number {
+            font-weight: 900;
+            font-size: clamp(3rem, 10vw, 140px);
+            color: #0C0C0C;
+            line-height: 1;
+            flex-shrink: 0;
+            width: auto;
+        }
+
+        .service-content {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            padding-top: 0.5rem;
+        }
+
+        .service-name {
+            font-weight: 500;
+            text-transform: uppercase;
+            font-size: clamp(1rem, 2.2vw, 2.1rem);
+            color: #0C0C0C;
+            line-height: 1.2;
+        }
+
+        .service-description {
+            font-weight: 300;
+            line-height: 1.6;
+            max-width: 672px;
+            font-size: clamp(0.85rem, 1.6vw, 1.25rem);
+            opacity: 0.6;
+            color: #0C0C0C;
+        }
+
+        /* Projects section */
+        .projects-section {
+            background: #0C0C0C;
+            border-radius: 40px 40px 0 0;
+            margin-top: -2.5rem;
+            z-index: 10;
+            position: relative;
+            padding: 5rem 1.25rem 5rem;
+        }
+
+        @media (min-width: 640px) {
+            .projects-section {
+                border-radius: 50px 50px 0 0;
+                margin-top: -3rem;
+                padding: 5rem 2rem 6rem;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .projects-section {
+                border-radius: 60px 60px 0 0;
+                margin-top: -3.5rem;
+                padding: 5rem 2.5rem 7rem;
+            }
+        }
+
+        .projects-heading {
+            font-weight: 900;
+            text-transform: uppercase;
+            text-align: center;
+            font-size: clamp(3rem, 12vw, 160px);
+            letter-spacing: -0.02em;
+            line-height: 1;
+            margin-bottom: 4rem;
+        }
+
+        @media (min-width: 640px) {
+            .projects-heading {
+                margin-bottom: 5rem;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .projects-heading {
+                margin-bottom: 7rem;
+            }
+        }
+
+        .project-card-container {
+            height: 85vh;
+            position: relative;
+            display: flex;
+            justify-content: center;
+        }
+
+        .project-card {
+            position: sticky;
+            top: 6rem;
+            width: 100%;
+            max-width: 1200px;
+            border-radius: 40px;
+            border: 2px solid #D7E2EA;
+            background: #0C0C0C;
+            padding: 1rem;
+            will-change: transform, opacity;
+        }
+
+        @media (min-width: 640px) {
+            .project-card {
+                top: 7rem;
+                border-radius: 50px;
+                padding: 1.5rem;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .project-card {
+                top: 8rem;
+                border-radius: 60px;
+                padding: 2rem;
+            }
+        }
+
+        .project-card-top {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        @media (min-width: 640px) {
+            .project-card-top {
+                gap: 1.5rem;
+                margin-bottom: 2rem;
+            }
+        }
+
+        .project-number {
+            font-weight: 900;
+            font-size: clamp(3rem, 8vw, 100px);
+            color: #D7E2EA;
+            line-height: 1;
+            flex-shrink: 0;
+        }
+
+        .project-category {
+            color: #D7E2EA;
+            font-weight: 300;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-size: clamp(0.75rem, 1.5vw, 1.1rem);
+            opacity: 0.7;
+        }
+
+        .project-name {
+            color: #D7E2EA;
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: clamp(1.2rem, 2.5vw, 2.2rem);
+            letter-spacing: 0.02em;
+        }
+
+        .live-project-btn {
+            border-radius: 9999px;
+            border: 2px solid #D7E2EA;
+            color: #D7E2EA;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            text-decoration: none;
+            padding: 0.75rem 2rem;
+            font-size: 0.75rem;
+            margin-left: auto;
+            transition: background 0.2s ease;
+            white-space: nowrap;
+        }
+
+        @media (min-width: 640px) {
+            .live-project-btn {
+                padding: 0.875rem 2.5rem;
+                font-size: 0.875rem;
+            }
+        }
+
+        .live-project-btn:hover {
+            background: rgba(215, 226, 234, 0.1);
+        }
+
+        .project-images {
+            display: flex;
+            gap: 0.75rem;
+            width: 100%;
+        }
+
+        @media (min-width: 640px) {
+            .project-images {
+                gap: 1rem;
+            }
+        }
+
+        .project-col-left {
+            width: 40%;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        @media (min-width: 640px) {
+            .project-col-left {
+                gap: 1rem;
+            }
+        }
+
+        .project-col-right {
+            width: 60%;
+        }
+
+        .project-img {
+            border-radius: 40px;
+            object-fit: cover;
+            width: 100%;
+            display: block;
+        }
+
+        @media (min-width: 640px) {
+            .project-img {
+                border-radius: 50px;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .project-img {
+                border-radius: 60px;
+            }
+        }
+
+        .project-img-left-top {
+            height: clamp(130px, 16vw, 230px);
+        }
+
+        .project-img-left-bottom {
+            height: clamp(160px, 22vw, 340px);
+        }
+
+        .project-img-right {
+            height: 100%;
+            min-height: clamp(300px, 40vw, 570px);
+        }
+    </style>
+</head>
+<body>
+    <!-- Background video (mouse-scrub controlled) -->
+    <video id="bg-video" muted playsInline preload="auto" src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260530_042513_df96a13b-6155-4f6e-8b93-c9dee66fba08.mp4"></video>
+
+    <div id="root">
+        <div class="main-wrapper">
+            <!-- HERO SECTION -->
+            <section class="hero-section">
+                <nav class="navbar hero-fade hero-fade-1" style="--start-y: -20px;">
+                    <a href="#about">About</a>
+                    <a href="#services">Price</a>
+                    <a href="#projects">Projects</a>
+                    <a href="#contact">Contact</a>
+                </nav>
+
+                <div class="hero-heading-wrapper hero-fade hero-fade-2" style="--start-y: 40px;">
+                    <h1 class="hero-heading">Hi, i'm jack</h1>
+                </div>
+
+                <div class="hero-bottom-bar">
+                    <p class="hero-left-text hero-fade hero-fade-3" style="--start-y: 20px;">
+                        a 3d creator driven by crafting striking and unforgettable projects
+                    </p>
+                    <a href="#contact" class="contact-btn hero-fade hero-fade-4" style="--start-y: 20px;">Contact Me</a>
+                </div>
+            </section>
+
+            <!-- MARQUEE SECTION -->
+            <section class="marquee-section" id="marquee">
+                <div class="marquee-row" id="marquee-row-1"></div>
+                <div class="marquee-row" id="marquee-row-2"></div>
+            </section>
+
+            <!-- ABOUT SECTION -->
+            <section class="about-section" id="about">
+                <img src="https://shrug-person-78902957.figma.site/_components/v2/ebb2b8f25d8e24d5f0a5ca8af4c950de81aa2fd7/moon_icon.11395d36.png" alt="Moon" class="about-decor about-decor-1 fade-in" data-delay="0.1" data-x="-80" data-y="0" />
+                <img src="https://shrug-person-78902957.figma.site/_components/v2/ebb2b8f25d8e24d5f0a5ca8af4c950de81aa2fd7/p59_1.4659672e.png" alt="3D Object" class="about-decor about-decor-2 fade-in" data-delay="0.25" data-x="-80" data-y="0" />
+                <img src="https://shrug-person-78902957.figma.site/_components/v2/ebb2b8f25d8e24d5f0a5ca8af4c950de81aa2fd7/lego_icon-1.703bb594.png" alt="Lego" class="about-decor about-decor-3 fade-in" data-delay="0.15" data-x="80" data-y="0" />
+                <img src="https://shrug-person-78902957.figma.site/_components/v2/ebb2b8f25d8e24d5f0a5ca8af4c950de81aa2fd7/Group_134-1.2e04f3ce.png" alt="3D Group" class="about-decor about-decor-4 fade-in" data-delay="0.3" data-x="80" data-y="0" />
+
+                <h2 class="about-heading hero-heading fade-in" data-delay="0" data-x="0" data-y="40">About me</h2>
+
+                <p class="about-text" id="about-text">
+                    With more than five years of experience in design, i focus on branding, web design, and user experience, i truly enjoy working with businesses that aim to stand out and present their best image. Let's build something incredible together!
+                </p>
+
+                <div class="about-contact fade-in" data-delay="0" data-x="0" data-y="20">
+                    <a href="#contact" class="contact-btn">Contact Me</a>
+                </div>
+            </section>
+
+            <!-- SERVICES SECTION -->
+            <section class="services-section" id="services">
+                <h2 class="services-heading">Services</h2>
+                <div class="services-list">
+                    <div class="service-item fade-in" data-delay="0">
+                        <span class="service-number">01</span>
+                        <div class="service-content">
+                            <h3 class="service-name">3D Modeling</h3>
+                            <p class="service-description">Creation of detailed objects, characters, or environments tailored to specific client needs, ideal for games, products, and visualizations.</p>
+                        </div>
+                    </div>
+                    <div class="service-item fade-in" data-delay="0.1">
+                        <span class="service-number">02</span>
+                        <div class="service-content">
+                            <h3 class="service-name">Rendering</h3>
+                            <p class="service-description">High-quality, photorealistic renders that showcase designs with custom lighting, textures, and materials to bring concepts to life.</p>
+                        </div>
+                    </div>
+                    <div class="service-item fade-in" data-delay="0.2">
+                        <span class="service-number">03</span>
+                        <div class="service-content">
+                            <h3 class="service-name">Motion Design</h3>
+                            <p class="service-description">Dynamic animations and motion graphics that add energy and storytelling to brands, products, and digital experiences.</p>
+                        </div>
+                    </div>
+                    <div class="service-item fade-in" data-delay="0.3">
+                        <span class="service-number">04</span>
+                        <div class="service-content">
+                            <h3 class="service-name">Branding</h3>
+                            <p class="service-description">Crafting cohesive visual identities -- from logos to full brand systems -- that communicate a clear and memorable presence.</p>
+                        </div>
+                    </div>
+                    <div class="service-item fade-in" data-delay="0.4">
+                        <span class="service-number">05</span>
+                        <div class="service-content">
+                            <h3 class="service-name">Web Design</h3>
+                            <p class="service-description">Designing clean, modern, and conversion-focused websites with attention to layout, typography, and user experience.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PROJECTS SECTION -->
+            <section class="projects-section" id="projects">
+                <h2 class="projects-heading hero-heading">Project</h2>
+
+                <!-- Project 1 -->
+                <div class="project-card-container" id="project-card-1">
+                    <div class="project-card">
+                        <div class="project-card-top">
+                            <span class="project-number">01</span>
+                            <span class="project-category">Client</span>
+                            <span class="project-name">Nextlevel Studio</span>
+                            <a href="#" class="live-project-btn">Live Project</a>
+                        </div>
+                        <div class="project-images">
+                            <div class="project-col-left">
+                                <img src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260412_055344_5eff02e0-87a5-41ce-b64f-eb08da8f33db.png&w=1280&q=85" alt="Nextlevel Studio 1" class="project-img project-img-left-top" loading="lazy" />
+                                <img src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260412_055431_11d841fd-8b41-46a5-82e4-b04f2407a7d8.png&w=1280&q=85" alt="Nextlevel Studio 2" class="project-img project-img-left-bottom" loading="lazy" />
+                            </div>
+                            <div class="project-col-right">
+                                <img src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260412_055451_e317bf2d-28d4-48cc-86b0-6f72f25b6327.png&w=1280&q=85" alt="Nextlevel Studio 3" class="project-img project-img-right" loading="lazy" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Project 2 -->
+                <div class="project-card-container" id="project-card-2">
+                    <div class="project-card" style="top: calc(6rem + 28px);">
+                        <div class="project-card-top">
+                            <span class="project-number">02</span>
+                            <span class="project-category">Personal</span>
+                            <span class="project-name">Aura Brand Identity</span>
+                            <a href="#" class="live-project-btn">Live Project</a>
+                        </div>
+                        <div class="project-images">
+                            <div class="project-col-left">
+                                <img src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260412_055654_911201c5-36d9-4bc6-bac7-331adfce159f.png&w=1280&q=85" alt="Aura Brand Identity 1" class="project-img project-img-left-top" loading="lazy" />
+                                <img src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260412_055723_5ceda0b8-d9c2-4665-b2e3-83ba19ba76d1.png&w=1280&q=85" alt="Aura Brand Identity 2" class="project-img project-img-left-bottom" loading="lazy" />
+                            </div>
+                            <div class="project-col-right">
+                                <img src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260412_055753_adc5dcbd-a8e6-49c0-b43a-9b030d835cea.png&w=1280&q=85" alt="Aura Brand Identity 3" class="project-img project-img-right" loading="lazy" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Project 3 -->
+                <div class="project-card-container" id="project-card-3">
+                    <div class="project-card" style="top: calc(6rem + 56px);">
+                        <div class="project-card-top">
+                            <span class="project-number">03</span>
+                            <span class="project-category">Client</span>
+                            <span class="project-name">Solaris Digital</span>
+                            <a href="#" class="live-project-btn">Live Project</a>
+                        </div>
+                        <div class="project-images">
+                            <div class="project-col-left">
+                                <img src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260412_055759_963cfb0b-4bd1-4b0f-9d0a-09bd6cf95b2f.png&w=1280&q=85" alt="Solaris Digital 1" class="project-img project-img-left-top" loading="lazy" />
+                                <img src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260412_060108_438f781a-9846-4dcc-89ab-c4e6cb830f5b.png&w=1280&q=85" alt="Solaris Digital 2" class="project-img project-img-left-bottom" loading="lazy" />
+                            </div>
+                            <div class="project-col-right">
+                                <img src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260412_055818_9d062121-ad7e-46b9-999a-1a6a692ef1ee.png&w=1280&q=85" alt="Solaris Digital 3" class="project-img project-img-right" loading="lazy" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Contact anchor (invisible) -->
+            <div id="contact"></div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // ---------------------- Fade-in on scroll ----------------------
+            const fadeElements = document.querySelectorAll('.fade-in');
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const el = entry.target;
+                        const delay = parseFloat(el.dataset.delay || '0');
+                        const x = parseFloat(el.dataset.x || '0');
+                        const y = parseFloat(el.dataset.y || '30');
+                        el.style.transitionDelay = `${delay}s`;
+                        el.style.transform = `translate(${x}px, ${y}px)`;
+                        el.classList.add('visible');
+                        observer.unobserve(el);
+                    }
+                });
+            }, {
+                threshold: 0.1,
+                rootMargin: '50px'
+            });
+
+            fadeElements.forEach(el => observer.observe(el));
+
+            // ---------------------- Background video mouse-scrub ----------------------
+            const video = document.getElementById('bg-video');
+            let targetTime = 0;
+            let seeking = false;
+            let pendingSeek = false;
+            let prevX = null;
+            const SENSITIVITY = 0.8;
+
+            function clamp(value, min, max) {
+                return Math.max(min, Math.min(max, value));
+            }
+
+            function seekToTarget() {
+                if (video.duration && !seeking) {
+                    seeking = true;
+                    video.currentTime = targetTime;
+                }
+            }
+
+            video.addEventListener('loadedmetadata', () => {
+                targetTime = 0; // Start from beginning
+                video.currentTime = targetTime;
+            });
+
+            video.addEventListener('seeked', () => {
+                seeking = false;
+                if (pendingSeek) {
+                    pendingSeek = false;
+                    seekToTarget();
+                }
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (prevX === null) {
+                    prevX = e.clientX;
+                    return;
+                }
+
+                const delta = e.clientX - prevX;
+                prevX = e.clientX;
+
+                if (video.duration) {
+                    const offset = (delta / window.innerWidth) * SENSITIVITY * video.duration;
+                    targetTime = clamp(targetTime + offset, 0, video.duration);
+
+                    if (!seeking) {
+                        seekToTarget();
+                    } else {
+                        pendingSeek = true;
+                    }
+                }
+            });
+
+            // ---------------------- Marquee scroll effect ----------------------
+            const marqueeRow1 = document.getElementById('marquee-row-1');
+            const marqueeRow2 = document.getElementById('marquee-row-2');
+            const marqueeSection = document.getElementById('marquee');
+
+            const gifUrls = [
+                'https://motionsites.ai/assets/hero-space-voyage-preview-eECLH3Yc.gif',
+                'https://motionsites.ai/assets/hero-codenest-preview-Cgppc2qV.gif',
+                'https://motionsites.ai/assets/hero-vex-ventures-preview-BczMFIiw.gif',
+                'https://motionsites.ai/assets/hero-stellar-ai-v2-preview-DjvxjG3C.gif',
+                'https://motionsites.ai/assets/hero-asme-preview-B_nGDnTP.gif',
+                'https://motionsites.ai/assets/hero-transform-data-preview-Cx5OU29N.gif',
+                'https://motionsites.ai/assets/hero-vitara-preview-Cjz2QYyU.gif',
+                'https://motionsites.ai/assets/hero-terra-preview-BFjrCr7T.gif',
+                'https://motionsites.ai/assets/hero-skyelite-preview-DHaZIgUv.gif',
+                'https://motionsites.ai/assets/hero-aethera-preview-DknSlcTa.gif',
+                'https://motionsites.ai/assets/hero-designpro-preview-D8c5_een.gif',
+                'https://motionsites.ai/assets/hero-stellar-ai-preview-D3HL6bw1.gif',
+                'https://motionsites.ai/assets/hero-xportfolio-preview-D4A8maiC.gif',
+                'https://motionsites.ai/assets/hero-orbit-web3-preview-BXt4OttD.gif',
+                'https://motionsites.ai/assets/hero-nexora-preview-cx5HmUgo.gif',
+                'https://motionsites.ai/assets/hero-evr-ventures-preview-DZxeVFEX.gif',
+                'https://motionsites.ai/assets/hero-planet-orbit-preview-DWAP8Z1P.gif',
+                'https://motionsites.ai/assets/hero-new-era-preview-CocuDUm9.gif',
+                'https://motionsites.ai/assets/hero-wealth-preview-B70idl_u.gif',
+                'https://motionsites.ai/assets/hero-luminex-preview-CxOP7ce6.gif',
+                'https://motionsites.ai/assets/hero-celestia-preview-0yO3jXO8.gif'
+            ];
+
+            const row1Images = gifUrls.slice(0, 11);
+            const row2Images = gifUrls.slice(11);
+
+            function createTile(src) {
+                const img = document.createElement('img');
+                img.src = src;
+                img.alt = 'Marquee project';
+                img.className = 'marquee-tile';
+                img.loading = 'lazy';
+                return img;
+            }
+
+            // Row 1: first 11 images, tripled
+            for (let copy = 0; copy < 3; copy++) {
+                row1Images.forEach(src => marqueeRow1.appendChild(createTile(src)));
+            }
+            // Row 2: remaining 10 images, tripled
+            for (let copy = 0; copy < 3; copy++) {
+                row2Images.forEach(src => marqueeRow2.appendChild(createTile(src)));
+            }
+
+            function updateMarquee() {
+                const rect = marqueeSection.getBoundingClientRect();
+                const sectionTop = rect.top + window.scrollY;
+                const offset = (window.scrollY - sectionTop + window.innerHeight) * 0.3;
+                marqueeRow1.style.transform = `translateX(${offset - 200}px)`;
+                marqueeRow2.style.transform = `translateX(${-(offset - 200)}px)`;
+            }
+
+            window.addEventListener('scroll', updateMarquee, { passive: true });
+            updateMarquee();
+
+            // ---------------------- Character-by-character about text ----------------------
+            const aboutText = document.getElementById('about-text');
+            const textContent = aboutText.textContent.trim();
+            aboutText.innerHTML = '';
+            const chars = [];
+            for (const char of textContent) {
+                const span = document.createElement('span');
+                span.className = 'char';
+                span.textContent = char;
+                aboutText.appendChild(span);
+                chars.push(span);
+            }
+
+            function updateChars() {
+                const rect = aboutText.getBoundingClientRect();
+                const start = window.innerHeight * 0.8;
+                const end = window.innerHeight * 0.2;
+                const progress = Math.max(0, Math.min(1, (start - rect.top) / (start - end)));
+                const charCount = chars.length;
+                const activeIndex = Math.floor(progress * charCount);
+                chars.forEach((char, i) => {
+                    char.classList.toggle('visible', i < activeIndex);
+                });
+            }
+
+            window.addEventListener('scroll', updateChars, { passive: true });
+            updateChars();
+
+            // ---------------------- Project sticky cards scaling ----------------------
+            const projectCards = document.querySelectorAll('.project-card');
+            const totalCards = projectCards.length;
+
+            function updateProjectScale() {
+                projectCards.forEach((card, index) => {
+                    const container = card.parentElement;
+                    const rect = container.getBoundingClientRect();
+                    const scrollProgress = Math.max(0, Math.min(1, (window.innerHeight - rect.top) / (window.innerHeight + rect.height)));
+                    const targetScale = 1 - (totalCards - 1 - index) * 0.03;
+                    const scale = targetScale + (1 - targetScale) * scrollProgress;
+                    card.style.transform = `scale(${scale})`;
+                });
+            }
+
+            window.addEventListener('scroll', updateProjectScale, { passive: true });
+            updateProjectScale();
+
+            // Trigger initial updates after images load
+            window.addEventListener('load', () => {
+                updateMarquee();
+                updateChars();
+                updateProjectScale();
+            });
+        })();
+    </script>
+</body>
+</html>
